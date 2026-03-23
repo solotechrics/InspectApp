@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>InspectPro — Apartment Checklist</title>
+<style>
+/* --- RESET --- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* --- TOKENS --- */
+:root {
+  --bg:        #0d1117;
+  --surface:   #161b22;
+  --surface2:  #1f2937;
+  --border:    #30363d;
+  --gold:      #f5a623;
+  --gold-dim:  rgba(245,166,35,0.13);
+  --green:     #22c55e;
+  --green-dim: rgba(34,197,94,0.12);
+  --red:       #ef4444;
+  --red-dim:   rgba(239,68,68,0.12);
+  --amber:     #fbbf24;
+  --amber-dim: rgba(251,191,36,0.12);
+  --text:      #e6edf3;
+  --muted:     #8b949e;
+  --radius:    12px;
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-head: -apple-system, BlinkMacSystemFont, "Segoe UI Black", "Arial Black", "Segoe UI", sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  min-height: 100vh;
+  padding-bottom: 90px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --- HEADER --- */
+.header {
+  background: linear-gradient(135deg, #1a2332 0%, #0d1117 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 18px 16px 14px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon {
+  width: 44px; height: 44px;
+  background: var(--gold);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+.logo-text {
+  font-family: var(--font-head);
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: -0.5px;
+  color: var(--text);
+  line-height: 1.1;
+}
+.logo-sub {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  margin-top: 1px;
+}
+.header-actions { display: flex; gap: 8px; }
+.btn-sm {
+  padding: 9px 15px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  transition: background 0.2s;
+}
+.btn-sm:hover { background: var(--border); }
+.btn-gold { background: var(--gold); color: #000; border-color: var(--gold); font-weight: 700; }
+.btn-gold:hover { background: #e8961a; }
+
+/* --- PROGRESS --- */
+.progress-bar-wrap {
+  background: var(--surface2);
+  border-radius: 99px;
+  height: 7px;
+  overflow: hidden;
+  margin-bottom: 9px;
+}
+.progress-bar {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--gold), var(--green));
+  transition: width 0.4s ease;
+  width: 0%;
+}
+.progress-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+}
+.progress-stats span { display: flex; align-items: center; gap: 5px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.dot-green { background: var(--green); }
+.dot-red   { background: var(--red); }
+.dot-amber { background: var(--amber); }
+
+/* --- META FORM --- */
+.meta-section {
+  margin: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+.meta-title {
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 14px;
+}
+.meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.meta-grid .full { grid-column: 1 / -1; }
+.meta-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+.meta-input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 11px 13px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+}
+.meta-input:focus { border-color: var(--gold); }
+
+/* --- SECTION LABEL --- */
+.section-label {
+  padding: 18px 16px 7px;
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+}
+
+/* --- CATEGORY BLOCK --- */
+.category-block {
+  margin: 0 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.cat-header {
+  background: var(--surface);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+  border-bottom: 1px solid var(--border);
+  -webkit-tap-highlight-color: transparent;
+}
+.cat-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.cat-info { flex: 1; min-width: 0; }
+.cat-name {
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cat-count { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.cat-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 99px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.cat-toggle {
+  font-size: 13px;
+  color: var(--muted);
+  transition: transform 0.3s;
+  flex-shrink: 0;
+}
+.cat-toggle.open { transform: rotate(180deg); }
+
+/* --- ITEMS --- */
+.cat-items { background: var(--bg); }
+.cat-items.collapsed { display: none; }
+.check-item {
+  padding: 16px;
+  border-bottom: 1px solid rgba(48,54,61,0.6);
+  transition: background 0.15s;
+}
+.check-item:last-child { border-bottom: none; }
+.check-item.status-pass   { background: rgba(34,197,94,0.05); }
+.check-item.status-fail   { background: rgba(239,68,68,0.05); }
+.check-item.status-review { background: rgba(251,191,36,0.05); }
+.item-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.item-num {
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  background: var(--surface2);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.item-label {
+  font-size: 15px;
+  color: var(--text);
+  line-height: 1.55;
+  flex: 1;
+}
+.item-original {
+  display: inline-block;
+  font-size: 10px;
+  background: var(--gold-dim);
+  color: var(--gold);
+  padding: 2px 7px;
+  border-radius: 4px;
+  margin-left: 7px;
+  font-weight: 700;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.item-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.status-btn {
+  flex: 1;
+  padding: 11px 4px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  font-family: var(--font-body);
+  cursor: pointer;
+  transition: all 0.18s;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  -webkit-tap-highlight-color: transparent;
+}
+.status-btn:active { transform: scale(0.96); }
+.status-btn.pass.active   { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+.status-btn.fail.active   { background: var(--red-dim);   border-color: var(--red);   color: var(--red);   }
+.status-btn.review.active { background: var(--amber-dim); border-color: var(--amber); color: var(--amber); }
+.item-note {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 13px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  outline: none;
+  resize: none;
+  min-height: 38px;
+  transition: border-color 0.2s, min-height 0.25s;
+  -webkit-appearance: none;
+}
+.item-note:focus { border-color: var(--gold); min-height: 64px; }
+.item-note::placeholder { color: var(--muted); }
+
+/* --- MODAL --- */
+.modal-bg {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.82);
+  z-index: 200;
+  padding: 16px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.modal-bg.open { display: block; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 22px;
+}
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 20px;
+}
+.modal-title {
+  font-family: var(--font-head);
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--text);
+}
+.close-btn {
+  width: 38px; height: 38px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 20px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.report-meta {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 15px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+}
+.report-meta p { font-size: 14px; color: var(--muted); margin-bottom: 5px; line-height: 1.4; }
+.report-meta p:last-child { margin-bottom: 0; }
+.report-meta p span { color: var(--text); font-weight: 600; }
+.report-score { display: flex; gap: 8px; margin-bottom: 16px; }
+.score-card {
+  flex: 1;
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 12px 6px;
+  text-align: center;
+  border: 1px solid var(--border);
+}
+.score-num {
+  font-family: var(--font-head);
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+}
+.score-lbl {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-top: 4px;
+}
+.report-verdict {
+  border-radius: 10px;
+  padding: 18px;
+  margin-bottom: 18px;
+  text-align: center;
+}
+.verdict-emoji { font-size: 38px; margin-bottom: 8px; }
+.verdict-text {
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--text);
+}
+.verdict-sub { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.verdict-go      { background: var(--green-dim); border: 1px solid var(--green); }
+.verdict-caution { background: var(--amber-dim); border: 1px solid var(--amber); }
+.verdict-no      { background: var(--red-dim);   border: 1px solid var(--red);   }
+.report-items { margin-bottom: 16px; }
+.report-cat { margin-bottom: 14px; }
+.report-cat-name {
+  font-family: var(--font-head);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+.report-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(48,54,61,0.4);
+  font-size: 14px;
+}
+.report-row:last-child { border-bottom: none; }
+.r-status {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 99px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.r-pass    { background: var(--green-dim); color: var(--green); }
+.r-fail    { background: var(--red-dim);   color: var(--red);   }
+.r-review  { background: var(--amber-dim); color: var(--amber); }
+.r-pending { background: var(--surface2);  color: var(--muted); }
+.r-text { flex: 1; line-height: 1.45; color: var(--text); }
+.r-note { color: var(--muted); font-style: italic; font-size: 13px; margin-top: 3px; }
+.report-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+.action-btn {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 12px;
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 16px;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  -webkit-tap-highlight-color: transparent;
+}
+.action-btn:active { transform: scale(0.97); }
+.action-btn.loading { opacity: 0.55; pointer-events: none; }
+.btn-copy { background: var(--gold); color: #000; }
+.btn-pdf  { background: #dc2626;     color: #fff; }
+.btn-word { background: #1d4ed8;     color: #fff; }
+
+/* --- BOTTOM BAR --- */
+.bottom-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 13px 16px;
+  display: flex;
+  gap: 10px;
+  z-index: 100;
+}
+.bottom-bar button {
+  flex: 1;
+  padding: 14px;
+  border-radius: 12px;
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  transition: opacity 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.bottom-bar button:active { opacity: 0.75; }
+.bottom-bar .primary-btn {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #000;
+  flex: 2;
+}
+
+/* --- TOAST --- */
+.toast {
+  position: fixed;
+  bottom: 96px; left: 50%;
+  transform: translateX(-50%);
+  background: var(--green);
+  color: #000;
+  padding: 12px 26px;
+  border-radius: 99px;
+  font-size: 15px;
+  font-weight: 700;
+  z-index: 300;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+
+/* --- COPY FALLBACK OVERLAY --- */
+.copy-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.9);
+  z-index: 999;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.copy-overlay p {
+  color: var(--gold);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.5;
+}
+.copy-overlay textarea {
+  flex: 1;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 12px;
+  font-family: monospace;
+  resize: none;
+  outline: none;
+}
+.copy-overlay button {
+  padding: 14px;
+  background: var(--gold);
+  color: #000;
+  border: none;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 15px;
+  font-family: var(--font-head);
+  cursor: pointer;
+}
+
+/* --- PRINT STYLES (for Save as PDF) --- */
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    padding: 0 !important;
+    font-size: 11pt;
+  }
+  .header, .bottom-bar, .toast, .modal-bg,
+  .item-actions, .item-note, .section-label { display: none !important; }
+  .meta-section {
+    border: 1px solid #ccc !important;
+    background: #f9f9f9 !important;
+    margin: 0 0 14px !important;
+    padding: 14px !important;
+    border-radius: 0 !important;
+  }
+  .meta-title { color: #b45309 !important; font-size: 11pt !important; }
+  .meta-label { color: #555 !important; }
+  .meta-input {
+    border: 1px solid #ccc !important;
+    background: #fff !important;
+    color: #000 !important;
+    padding: 6px 8px !important;
+    font-size: 10pt !important;
+  }
+  .category-block {
+    border: 1px solid #ccc !important;
+    margin: 0 0 12px !important;
+    border-radius: 0 !important;
+    page-break-inside: avoid;
+  }
+  .cat-header {
+    background: #f0f0f0 !important;
+    padding: 8px 12px !important;
+    border-bottom: 1px solid #ccc !important;
+  }
+  .cat-name { color: #000 !important; font-size: 11pt !important; }
+  .cat-count, .cat-badge, .cat-toggle { display: none !important; }
+  .cat-items { display: block !important; background: #fff !important; }
+  .check-item { padding: 7px 12px !important; border-bottom: 1px solid #eee !important; }
+  .check-item.status-pass   { background: #f0fdf4 !important; }
+  .check-item.status-fail   { background: #fef2f2 !important; }
+  .check-item.status-review { background: #fffbeb !important; }
+  .item-num { background: #e5e7eb !important; color: #555 !important; font-size: 9pt !important; width:20px!important; height:20px!important; }
+  .item-label { color: #111 !important; font-size: 10pt !important; line-height: 1.4 !important; }
+  .item-original { background: #fef3c7 !important; color: #92400e !important; }
+}
+
+@media (min-width: 500px) {
+  body { max-width: 500px; margin: 0 auto; }
+  .bottom-bar { max-width: 500px; left: 50%; transform: translateX(-50%); }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">
+      <div class="logo-icon">🏢</div>
+      <div>
+        <div class="logo-text">InspectPro</div>
+        <div class="logo-sub">Chevron Toll Gate · Lagos</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-sm" onclick="resetAll()">Reset</button>
+      <button class="btn-sm btn-gold" onclick="openReport()">Report</button>
+    </div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+  <div class="progress-stats">
+    <span><span class="dot dot-green"></span><span id="passCount">0</span> Pass</span>
+    <span><span class="dot dot-amber"></span><span id="reviewCount">0</span> Review</span>
+    <span><span class="dot dot-red"></span><span id="failCount">0</span> Fail</span>
+    <span style="color:var(--text);font-weight:700"><span id="pctDone">0%</span> done</span>
+  </div>
+</div>
+
+<div class="meta-section">
+  <div class="meta-title">📋 Inspection Details</div>
+  <div class="meta-grid">
+    <div>
+      <div class="meta-label">Inspector Name</div>
+      <input class="meta-input" id="metaInspector" placeholder="Your name">
+    </div>
+    <div>
+      <div class="meta-label">Date</div>
+      <input class="meta-input" id="metaDate" type="date">
+    </div>
+    <div class="full">
+      <div class="meta-label">Property Address</div>
+      <input class="meta-input" id="metaAddress" placeholder="e.g. Flat 3B, Chevron Drive, Lekki">
+    </div>
+    <div>
+      <div class="meta-label">Asking Price (₦)</div>
+      <input class="meta-input" id="metaPrice" placeholder="e.g. 120,000,000">
+    </div>
+    <div>
+      <div class="meta-label">Agent / Contact</div>
+      <input class="meta-input" id="metaAgent" placeholder="Name & phone">
+    </div>
+  </div>
+</div>
+
+<div id="checklistContainer"></div>
+
+<div class="bottom-bar">
+  <button onclick="markAllPass()">✓ All Pass</button>
+  <button class="primary-btn" onclick="openReport()">📄 Generate Report</button>
+</div>
+
+<div class="modal-bg" id="reportModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Inspection Report</div>
+      <button class="close-btn" onclick="closeReport()">✕</button>
+    </div>
+    <div id="reportContent"></div>
+    <div class="report-actions">
+      <button class="action-btn btn-copy" onclick="copyReport()">📋 Copy to Send (WhatsApp)</button>
+      <button class="action-btn btn-pdf"  onclick="printAsPDF()">📄 Download / Print as PDF</button>
+      <button class="action-btn btn-word" onclick="downloadWord()">📝 Download Word Doc</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Done ✓</div>
+
+<script>
+/* --- DATA --- */
+var CATEGORIES = [
+  {
+    id:"location", icon:"📍", name:"Location & Environment", color:"#3b82f6",
+    items:[
+      {id:"l1", label:"Which direction does the apartment face? (North-facing is ideal for heat management in Lagos)", original:true},
+      {id:"l2", label:"Does the apartment match the video/photos shown in the advert? Check every room.", original:true},
+      {id:"l3", label:"Is the road leading to the building tarred and motorable year-round?", original:true},
+      {id:"l4", label:"Is the drainage system adequate — no signs of flooding or waterlogging in the compound?", original:true},
+      {id:"l5", label:"Check vicinity: is it free from excess noise (nightclubs, mosques, churches, expressway)?"},
+      {id:"l6", label:"Is the area prone to flooding? Ask neighbours — Lekki/Chevron axis flood risk is high."},
+      {id:"l7", label:"Proximity to essentials: supermarket, hospital, restaurant, ATM, pharmacy nearby?"},
+      {id:"l8", label:"Mobile network signal: test MTN, Airtel, Glo inside the apartment."},
+      {id:"l9", label:"Is the area free from shanties, illegal structures, or planned govt. acquisition?"}
+    ]
+  },
+  {
+    id:"building", icon:"🏗️", name:"Building Structure & Integrity", color:"#8b5cf6",
+    items:[
+      {id:"b1", label:"Check walls for cracks, rising damp, water stains, or mould — especially near windows."},
+      {id:"b2", label:"Check ceiling for water stains, sagging, or evidence of leaks from the floor above."},
+      {id:"b3", label:"Inspect the floors — are they level, cracked, or showing signs of settling?"},
+      {id:"b4", label:"How old is the building? Ask when it was constructed and by which developer."},
+      {id:"b5", label:"Are emergency fire exits accessible? Is there a fire assembly point?"},
+      {id:"b6", label:"Is the building rooftop accessible? What condition is the roof in?"}
+    ]
+  },
+  {
+    id:"access", icon:"🚪", name:"Access & Floor", color:"#f5a623",
+    items:[
+      {id:"a1", label:"Which floor is the apartment on? (Buyer prefers 2nd floor or above — confirm exact floor)", original:true},
+      {id:"a2", label:"Is there a working elevator? Test it going up and down.", original:true},
+      {id:"a3", label:"Elevator capacity and maintenance schedule — ask facility manager.", original:true},
+      {id:"a4", label:"Are stairwells clean, well-lit, and safe?"},
+      {id:"a5", label:"Is there a backup route/stairs if elevator is out of service?"},
+      {id:"a6", label:"Is there adequate parking space for guests?"},
+      {id:"a7", label:"Is the main entrance secure — intercom, access control, or key card?"}
+    ]
+  },
+  {
+    id:"interior", icon:"🛋️", name:"Interior Condition", color:"#22c55e",
+    items:[
+      {id:"i1", label:"How many bedrooms and what are their sizes? (Measure if possible)"},
+      {id:"i2", label:"How many toilets and bathrooms — where are they located in the apartment?", original:true},
+      {id:"i3", label:"All bathrooms: test water flow, flush the toilet, check shower head/bathtub.", original:true},
+      {id:"i4", label:"Water heater present and functioning in bathroom(s)?", original:true},
+      {id:"i5", label:"Kitchen condition: cabinets, sink drainage, countertop, and tiling."},
+      {id:"i6", label:"Are all windows functional — do they open, close, and lock properly?"},
+      {id:"i7", label:"Are there burglary-proof window grills on all windows?"},
+      {id:"i8", label:"Adequate natural light and ventilation in all rooms?"},
+      {id:"i9", label:"Air conditioning units: installed and working? (Crucial for Airbnb guests)"},
+      {id:"i10", label:"Are there sufficient wardrobe/storage spaces?"},
+      {id:"i11", label:"Check door locks — all interior and exterior doors lock securely."},
+      {id:"i12", label:"Any signs of pest infestation (cockroach droppings, rat holes, termite damage)?"}
+    ]
+  },
+  {
+    id:"electrical", icon:"⚡", name:"Electrical & Power", color:"#eab308",
+    items:[
+      {id:"e1", label:"Is EKEDC/IBEDC electricity supply stable? Ask neighbours how many hours per day.", original:true},
+      {id:"e2", label:"Test all light switches, bulbs, and sockets in every room.", original:true},
+      {id:"e3", label:"Is there a prepaid (token) meter or postpaid? Who pays — owner or service charge?"},
+      {id:"e4", label:"Building generator: capacity, how often it runs, and who manages fuel cost?", original:true},
+      {id:"e5", label:"Is there 24/7 generator supply when PHCN is out, or only limited hours?", original:true},
+      {id:"e6", label:"Can the buyer install solar panels? Where can the panels/inverter be placed?", original:true},
+      {id:"e7", label:"Is there a dedicated inverter room or power room in the building?"},
+      {id:"e8", label:"Check electrical distribution board — is it modern and safe? Any exposed wiring?"},
+      {id:"e9", label:"Enough power outlets in each room for appliances and charging? (Airbnb need)"}
+    ]
+  },
+  {
+    id:"water", icon:"💧", name:"Water Supply & Plumbing", color:"#06b6d4",
+    items:[
+      {id:"w1", label:"Water supply source — borehole, Lagos Water Corporation, or tanker?", original:true},
+      {id:"w2", label:"Is the borehole/water clean? Run the tap, check colour, smell, and taste if safe.", original:true},
+      {id:"w3", label:"Is there a water treatment/filtration system for the borehole?"},
+      {id:"w4", label:"Is there a rooftop tank? What capacity? How often is it refilled?"},
+      {id:"w5", label:"Test all taps — kitchen and bathroom — for water pressure and flow."},
+      {id:"w6", label:"Is there a sewage system or septic tank? When was it last desludged?", original:true},
+      {id:"w7", label:"Any evidence of plumbing leaks under sinks, in walls, or beneath floors?"}
+    ]
+  },
+  {
+    id:"service", icon:"🔧", name:"Service Charge & Management", color:"#ec4899",
+    items:[
+      {id:"s1", label:"What is the annual service charge in Naira? Get it in writing.", original:true},
+      {id:"s2", label:"What does the service charge cover — cleaning, security, generator, water, maintenance?", original:true},
+      {id:"s3", label:"Is there a professional facility management company running the building?"},
+      {id:"s4", label:"How is waste collected — private company, Lagos State, or in-house?", original:true},
+      {id:"s5", label:"Is there a laundry/cleaning service available to Airbnb guests?"},
+      {id:"s6", label:"Is there a residents association or management committee? Are they functional?"},
+      {id:"s7", label:"Ask about maintenance history — lifts, generator, roof, water pump."}
+    ]
+  },
+  {
+    id:"security", icon:"🔒", name:"Security", color:"#ef4444",
+    items:[
+      {id:"sec1", label:"Is the building in a gated estate? Are the estate gates manned 24/7?", original:true},
+      {id:"sec2", label:"Number of security personnel on duty — day and night shifts?", original:true},
+      {id:"sec3", label:"Are there CCTV cameras — entrance, car park, stairwells, corridors?", original:true},
+      {id:"sec4", label:"Is there a visitor log/register system at the gate?"},
+      {id:"sec5", label:"Is there a smart lock or keypad access on the apartment door?"},
+      {id:"sec6", label:"Is there a building intercom/video intercom between apartment and gate?"},
+      {id:"sec7", label:"Is the estate/building in a safe neighbourhood? Ask about recent security incidents."}
+    ]
+  },
+  {
+    id:"airbnb", icon:"🛎️", name:"Airbnb Suitability", color:"#ff5a5f",
+    items:[
+      {id:"ab1", label:"Does the estate or building allow short-let/Airbnb operations? Get written confirmation."},
+      {id:"ab2", label:"Is fibre optic internet (Spectranet, Smile, ipNX) available in the building?"},
+      {id:"ab3", label:"Are there amenities attractive to guests — gym, swimming pool, lounge?"},
+      {id:"ab4", label:"Is the apartment furnished or unfurnished? What appliances are included?"},
+      {id:"ab5", label:"Can the buyer receive guests at any time or are there estate guest restrictions?"},
+      {id:"ab6", label:"Is there a concierge or reception service in the building?"},
+      {id:"ab7", label:"How will guests access the building? Is there a code/keytag/card system usable for Airbnb?"}
+    ]
+  },
+  {
+    id:"legal", icon:"📜", name:"Legal & Documentation", color:"#a855f7",
+    items:[
+      {id:"leg1", label:"Ask to see the title document — C of O, Governor's Consent, or Deed of Assignment?"},
+      {id:"leg2", label:"Has the building plan been approved by Lagos State Building Control Agency (LASBCA)?"},
+      {id:"leg3", label:"Is the land free from government acquisition? Verify on the Lagos State Land Portal."},
+      {id:"leg4", label:"Are there any existing tenants/occupants that need to vacate before sale?"},
+      {id:"leg5", label:"What are the legal fees, agency fees, and stamp duty expected on this transaction?"},
+      {id:"leg6", label:"Has the buyer's solicitor done a search on the property at the Land Registry?"}
+    ]
+  }
+];
+
+/* --- STATE --- */
+var state = {};
+
+function initState() {
+  CATEGORIES.forEach(function(cat) {
+    cat.items.forEach(function(item) {
+      state[item.id] = { status: null, note: '' };
+    });
+  });
+}
+
+/* --- BUILD UI --- */
+function buildUI() {
+  var container = document.getElementById('checklistContainer');
+  var html = '';
+  CATEGORIES.forEach(function(cat, ci) {
+    var bg = cat.color + '22';
+    html += '<div class="section-label">' + (ci+1) + '. ' + cat.name + '<\/div>';
+    html += '<div class="category-block">';
+    html += '<div class="cat-header" onclick="toggleCat(\'cat-' + cat.id + '\',this)">';
+    html += '<div class="cat-icon" style="background:' + bg + '">' + cat.icon + '<\/div>';
+    html += '<div class="cat-info"><div class="cat-name">' + cat.name + '<\/div>';
+    html += '<div class="cat-count">' + cat.items.length + ' items to check<\/div><\/div>';
+    html += '<div class="cat-badge" id="badge-' + cat.id + '" style="background:' + bg + ';color:' + cat.color + '">0/' + cat.items.length + '<\/div>';
+    html += '<div class="cat-toggle open" id="toggle-' + cat.id + '">▼<\/div>';
+    html += '<\/div>';
+    html += '<div class="cat-items" id="cat-' + cat.id + '">';
+    cat.items.forEach(function(item, ii) {
+      html += '<div class="check-item" id="row-' + item.id + '">';
+      html += '<div class="item-top">';
+      html += '<div class="item-num">' + (ii+1) + '<\/div>';
+      html += '<div class="item-label">' + item.label;
+      if (item.original) html += '<span class="item-original">Original<\/span>';
+      html += '<\/div><\/div>';
+      html += '<div class="item-actions">';
+      html += '<button class="status-btn pass" onclick="setStatus(\'' + item.id + '\',\'pass\',this)">✓ Pass<\/button>';
+      html += '<button class="status-btn review" onclick="setStatus(\'' + item.id + '\',\'review\',this)">⚠ Review<\/button>';
+      html += '<button class="status-btn fail" onclick="setStatus(\'' + item.id + '\',\'fail\',this)">✗ Fail<\/button>';
+      html += '<\/div>';
+      html += '<textarea class="item-note" id="note-' + item.id + '" placeholder="Add a note…" rows="1" oninput="saveNote(\'' + item.id + '\',this.value)"><\/textarea>';
+      html += '<\/div>';
+    });
+    html += '<\/div><\/div>';
+  });
+  container.innerHTML = html;
+}
+
+/* --- INTERACTIONS --- */
+function toggleCat(id, headerEl) {
+  var el  = document.getElementById(id);
+  var tog = headerEl.querySelector('.cat-toggle');
+  if (el.classList.contains('collapsed')) {
+    el.classList.remove('collapsed');
+    tog.classList.add('open');
+  } else {
+    el.classList.add('collapsed');
+    tog.classList.remove('open');
+  }
+}
+
+function setStatus(id, status, btn) {
+  var row = document.getElementById('row-' + id);
+  var btns = row.querySelectorAll('.status-btn');
+  if (state[id].status === status) {
+    state[id].status = null;
+    btns.forEach(function(b){ b.classList.remove('active'); });
+    row.className = 'check-item';
+  } else {
+    state[id].status = status;
+    btns.forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
+    row.className = 'check-item status-' + status;
+  }
+  updateProgress();
+  updateBadge(id);
+}
+
+function saveNote(id, val) {
+  state[id].note = val;
+}
+
+function updateBadge(itemId) {
+  for (var i = 0; i < CATEGORIES.length; i++) {
+    var cat = CATEGORIES[i];
+    var ids = cat.items.map(function(x){ return x.id; });
+    if (ids.indexOf(itemId) === -1) continue;
+    var done = ids.filter(function(id){ return state[id].status !== null; }).length;
+    var badge = document.getElementById('badge-' + cat.id);
+    if (badge) badge.textContent = done + '/' + ids.length;
+    break;
+  }
+}
+
+function updateProgress() {
+  var pass=0, fail=0, review=0, total=0;
+  CATEGORIES.forEach(function(cat){
+    cat.items.forEach(function(item){
+      total++;
+      var s = state[item.id].status;
+      if (s==='pass') pass++;
+      else if (s==='fail') fail++;
+      else if (s==='review') review++;
+    });
+  });
+  var done = pass+fail+review;
+  var pct  = Math.round((done/total)*100);
+  document.getElementById('progressBar').style.width   = pct+'%';
+  document.getElementById('passCount').textContent     = pass;
+  document.getElementById('failCount').textContent     = fail;
+  document.getElementById('reviewCount').textContent   = review;
+  document.getElementById('pctDone').textContent       = pct+'%';
+}
+
+function markAllPass() {
+  if (!confirm('Mark all unchecked items as PASS?')) return;
+  CATEGORIES.forEach(function(cat){
+    cat.items.forEach(function(item){
+      if (state[item.id].status) return;
+      state[item.id].status = 'pass';
+      var row = document.getElementById('row-'+item.id);
+      if (!row) return;
+      row.className = 'check-item status-pass';
+      row.querySelectorAll('.status-btn').forEach(function(b){ b.classList.remove('active'); });
+      var pb = row.querySelector('.status-btn.pass');
+      if (pb) pb.classList.add('active');
+    });
+    var ids  = cat.items.map(function(x){ return x.id; });
+    var done = ids.filter(function(id){ return state[id].status !== null; }).length;
+    var badge = document.getElementById('badge-'+cat.id);
+    if (badge) badge.textContent = done+'/'+ids.length;
+  });
+  updateProgress();
+}
+
+function resetAll() {
+  if (!confirm('Reset all checks? This cannot be undone.')) return;
+  Object.keys(state).forEach(function(id){ state[id].status=null; state[id].note=''; });
+  buildUI();
+  updateProgress();
+}
+
+/* --- HELPERS --- */
+function getMeta() {
+  return {
+    inspector: document.getElementById('metaInspector').value.trim() || 'N/A',
+    date:      document.getElementById('metaDate').value || new Date().toISOString().split('T')[0],
+    address:   document.getElementById('metaAddress').value.trim() || 'Not specified',
+    price:     document.getElementById('metaPrice').value.trim() || 'Not specified',
+    agent:     document.getElementById('metaAgent').value.trim() || 'Not specified'
+  };
+}
+
+function getScores() {
+  var pass=0, fail=0, review=0, pending=0, total=0;
+  CATEGORIES.forEach(function(cat){
+    cat.items.forEach(function(item){
+      total++;
+      var s = state[item.id].status;
+      if (s==='pass') pass++;
+      else if (s==='fail') fail++;
+      else if (s==='review') review++;
+      else pending++;
+    });
+  });
+  return {pass:pass, fail:fail, review:review, pending:pending, total:total};
+}
+
+function getVerdict(sc) {
+  var done = sc.pass+sc.fail+sc.review;
+  if (done===0)
+    return {emoji:'📋', text:'NOT STARTED', sub:'No items checked yet.', cls:'verdict-caution'};
+  if (done < sc.total*0.5)
+    return {emoji:'🔍', text:'INCOMPLETE', sub:'Complete more of the checklist for an accurate verdict.', cls:'verdict-caution'};
+  if (sc.fail===0 && sc.review===0)
+    return {emoji:'✅', text:'RECOMMENDED', sub:'All checked items passed. Low risk property.', cls:'verdict-go'};
+  if (sc.fail===0 && sc.review<=2)
+    return {emoji:'✅', text:'RECOMMENDED — MINOR REVIEWS', sub:'Good overall. Resolve review items before purchase.', cls:'verdict-go'};
+  if (sc.fail>=5 || (sc.fail>=3 && sc.review>=4))
+    return {emoji:'🚫', text:'NOT RECOMMENDED', sub:'Too many failed items. Negotiate fixes or reconsider.', cls:'verdict-no'};
+  return {emoji:'⚠️', text:'PROCEED WITH CAUTION', sub:'Issues found. Resolve all flagged items before purchase.', cls:'verdict-caution'};
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg || 'Done ✓';
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2800);
+}
+
+/* --- REPORT MODAL --- */
+function openReport() {
+  var meta    = getMeta();
+  var sc      = getScores();
+  var pct     = Math.round(((sc.pass+sc.fail+sc.review)/sc.total)*100);
+  var verdict = getVerdict(sc);
+
+  var html = '<div class="report-meta">'
+    + '<p>Inspector: <span>'+meta.inspector+'<\/span><\/p>'
+    + '<p>Date: <span>'+meta.date+'<\/span><\/p>'
+    + '<p>Address: <span>'+meta.address+'<\/span><\/p>'
+    + '<p>Price: <span>&#8358;'+meta.price+'<\/span><\/p>'
+    + '<p>Agent: <span>'+meta.agent+'<\/span><\/p>'
+    + '<\/div>'
+    + '<div class="report-score">'
+    + '<div class="score-card"><div class="score-num" style="color:var(--green)">'+sc.pass+'<\/div><div class="score-lbl">Pass<\/div><\/div>'
+    + '<div class="score-card"><div class="score-num" style="color:var(--amber)">'+sc.review+'<\/div><div class="score-lbl">Review<\/div><\/div>'
+    + '<div class="score-card"><div class="score-num" style="color:var(--red)">'+sc.fail+'<\/div><div class="score-lbl">Fail<\/div><\/div>'
+    + '<div class="score-card"><div class="score-num" style="color:var(--muted)">'+pct+'%<\/div><div class="score-lbl">Done<\/div><\/div>'
+    + '<\/div>'
+    + '<div class="report-verdict '+verdict.cls+'">'
+    + '<div class="verdict-emoji">'+verdict.emoji+'<\/div>'
+    + '<div class="verdict-text">'+verdict.text+'<\/div>'
+    + '<div class="verdict-sub">'+verdict.sub+'<\/div>'
+    + '<\/div>'
+    + '<div class="report-items">';
+
+  CATEGORIES.forEach(function(cat){
+    var allPassed  = cat.items.every(function(i){ return state[i.id].status==='pass'; });
+    var allPending = cat.items.every(function(i){ return !state[i.id].status && !state[i.id].note; });
+    var toShow     = cat.items.filter(function(i){ return state[i.id].status!=='pass' || state[i.id].note; });
+
+    html += '<div class="report-cat"><div class="report-cat-name">'+cat.icon+' '+cat.name+'<\/div>';
+    if (allPassed) {
+      html += '<div style="font-size:13px;color:var(--green);padding:4px 0">&#10003; All items passed<\/div>';
+    } else if (allPending) {
+      html += '<div style="font-size:13px;color:var(--muted);padding:4px 0">&#9744; Not yet inspected<\/div>';
+    } else {
+      if (toShow.length===0) {
+        html += '<div style="font-size:13px;color:var(--green);padding:4px 0">&#10003; All items passed<\/div>';
+      } else {
+        toShow.forEach(function(item){
+          var s    = state[item.id].status;
+          var note = state[item.id].note;
+          var cls  = s==='pass'?'r-pass':s==='fail'?'r-fail':s==='review'?'r-review':'r-pending';
+          var lbl  = s==='pass'?'PASS':s==='fail'?'FAIL':s==='review'?'REVIEW':'PENDING';
+          html += '<div class="report-row"><span class="r-status '+cls+'">'+lbl+'<\/span>'
+            + '<div class="r-text">'+item.label
+            + (note?'<div class="r-note">Note: '+note+'<\/div>':'')
+            + '<\/div><\/div>';
+        });
+      }
+    }
+    html += '<\/div>';
+  });
+
+  html += '<\/div>';
+  document.getElementById('reportContent').innerHTML = html;
+  document.getElementById('reportModal').classList.add('open');
+}
+
+function closeReport() {
+  document.getElementById('reportModal').classList.remove('open');
+}
+
+/* --- COPY --- */
+function buildTextReport() {
+  var meta    = getMeta();
+  var sc      = getScores();
+  var pct     = Math.round(((sc.pass+sc.fail+sc.review)/sc.total)*100);
+  var verdict = getVerdict(sc);
+  var sep40   = '========================================';
+  var sep36   = '------------------------------------';
+
+  var txt = '🏢 APARTMENT INSPECTION REPORT\n' + sep40 + '\n'
+    + 'Inspector:     ' + meta.inspector + '\n'
+    + 'Date:          ' + meta.date + '\n'
+    + 'Address:       ' + meta.address + '\n'
+    + 'Asking Price:  ₦' + meta.price + '\n'
+    + 'Agent/Contact: ' + meta.agent + '\n\n'
+    + 'SUMMARY: ' + sc.pass + ' Pass | ' + sc.review + ' Review | ' + sc.fail + ' Fail | ' + sc.pending + ' Pending | ' + pct + '% complete\n'
+    + 'VERDICT: ' + verdict.emoji + ' ' + verdict.text + '\n'
+    + sep40 + '\n';
+
+  CATEGORIES.forEach(function(cat){
+    txt += '\n📌 ' + cat.name.toUpperCase() + '\n' + sep36 + '\n';
+    cat.items.forEach(function(item){
+      var s    = state[item.id].status;
+      var note = state[item.id].note;
+      var icon = s==='pass'?'✅':s==='fail'?'❌':s==='review'?'⚠️':'⬜';
+      txt += icon + ' ' + item.label + '\n';
+      if (note) txt += '   → Note: ' + note + '\n';
+    });
+  });
+
+  txt += '\n' + sep40 + '\nGenerated by InspectPro — Lagos Apartment Checker';
+  return txt;
+}
+
+function copyReport() {
+  var txt = buildTextReport();
+  function onOk()   { showToast('Copied! Paste into WhatsApp ✓'); }
+  function onFail() { showCopyFallback(txt); }
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(onOk).catch(function(){
+      if (!execCopy(txt)) onFail(); else onOk();
+    });
+  } else {
+    if (!execCopy(txt)) onFail(); else onOk();
+  }
+}
+
+function execCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  ta.setSelectionRange(0, text.length);
+  var ok = false;
+  try { ok = document.execCommand('copy'); } catch(e){}
+  document.body.removeChild(ta);
+  return ok;
+}
+
+function showCopyFallback(txt) {
+  var ov  = document.createElement('div');
+  ov.className = 'copy-overlay';
+  var p   = document.createElement('p');
+  p.textContent = 'Long-press the text below → Select All → Copy — then paste into WhatsApp';
+  var ta  = document.createElement('textarea');
+  ta.value = txt; ta.readOnly = true;
+  var btn = document.createElement('button');
+  btn.textContent = '✕ Close';
+  btn.onclick = function(){ document.body.removeChild(ov); };
+  ov.appendChild(p); ov.appendChild(ta); ov.appendChild(btn);
+  document.body.appendChild(ov);
+  ta.focus(); ta.select(); ta.setSelectionRange(0, txt.length);
+}
+
+/* --- PRINT / PDF --- */
+function printAsPDF() {
+  closeReport();
+  setTimeout(function(){
+    window.print();
+    setTimeout(openReport, 600);
+  }, 300);
+}
+
+/* --- WORD DOC --- */
+function downloadWord() {
+  var btn = document.querySelector('.btn-word');
+  btn.textContent = '⏳ Generating…';
+  btn.classList.add('loading');
+
+  setTimeout(function(){
+    try {
+      var meta    = getMeta();
+      var sc      = getScores();
+      var pct     = Math.round(((sc.pass+sc.fail+sc.review)/sc.total)*100);
+      var verdict = getVerdict(sc);
+
+      var sColor = {pass:'#16a34a', fail:'#dc2626', review:'#d97706', 'null':'#6b7280'};
+      var sLabel = {pass:'PASS', fail:'FAIL', review:'REVIEW', 'null':'PENDING'};
+
+      var rows = '';
+      CATEGORIES.forEach(function(cat){
+        rows += '<tr><td colspan="2" style="background:#1e293b;color:#f5a623;font-weight:bold;font-size:11pt;padding:8px 10px;border:1px solid #334155;">'
+          + cat.icon + ' ' + cat.name.toUpperCase() + '<\/td><\/tr>';
+        cat.items.forEach(function(item){
+          var s    = state[item.id].status;
+          var note = state[item.id].note;
+          var col  = sColor[s] || sColor['null'];
+          var lbl  = sLabel[s] || sLabel['null'];
+          rows += '<tr>'
+            + '<td style="padding:6px 10px;border:1px solid #334155;color:'+col+';font-weight:bold;font-size:8pt;white-space:nowrap;background:#0f172a;width:60px">'+lbl+'<\/td>'
+            + '<td style="padding:6px 10px;border:1px solid #334155;font-size:9pt;color:#e2e8f0;background:#0f172a">'+item.label
+            + (note?'<br><span style="color:#94a3b8;font-style:italic;font-size:8pt;">Note: '+note+'<\/span>':'')
+            + '<\/td><\/tr>';
+        });
+      });
+
+      var doc = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">'
+        + '<head><meta charset="utf-8"><title>InspectPro Report<\/title>'
+        + '<style>body{font-family:Calibri,Arial,sans-serif;background:#0d1117;color:#e2e8f0;margin:0;padding:24px}'
+        + 'h1{color:#f5a623;font-size:20pt;font-weight:900;margin:0 0 4px}.sub{color:#8b949e;font-size:9pt;margin-bottom:20px}'
+        + 'table{width:100%;border-collapse:collapse}.meta td{padding:7px 12px;font-size:9.5pt;border:1px solid #30363d;color:#e2e8f0}'
+        + '.lbl{color:#8b949e;font-weight:bold;font-size:8pt;text-transform:uppercase}'
+        + '.footer{color:#8b949e;font-size:8pt;text-align:center;margin-top:20px;border-top:1px solid #30363d;padding-top:10px}<\/style>'
+        + '<\/head><body>'
+        + '<h1>&#127970; APARTMENT INSPECTION REPORT<\/h1>'
+        + '<div class="sub">InspectPro — Lagos Apartment Checker | Chevron Toll Gate Axis<\/div>'
+        + '<table class="meta" style="margin-bottom:16px">'
+        + '<tr><td class="lbl">Inspector<\/td><td>'+meta.inspector+'<\/td><td class="lbl">Date<\/td><td>'+meta.date+'<\/td><\/tr>'
+        + '<tr><td class="lbl">Address<\/td><td colspan="3">'+meta.address+'<\/td><\/tr>'
+        + '<tr><td class="lbl">Asking Price<\/td><td>&#8358;'+meta.price+'<\/td><td class="lbl">Agent<\/td><td>'+meta.agent+'<\/td><\/tr>'
+        + '<\/table>'
+        + '<table style="margin-bottom:16px">'
+        + '<tr>'
+        + '<td style="background:#16a34a22;border:1px solid #16a34a;padding:10px;text-align:center;width:25%"><div style="font-size:22pt;font-weight:bold;color:#22c55e">'+sc.pass+'<\/div><div style="font-size:7pt;color:#8b949e;text-transform:uppercase">PASS<\/div><\/td>'
+        + '<td style="background:#d9770622;border:1px solid #d97706;padding:10px;text-align:center;width:25%"><div style="font-size:22pt;font-weight:bold;color:#fbbf24">'+sc.review+'<\/div><div style="font-size:7pt;color:#8b949e;text-transform:uppercase">REVIEW<\/div><\/td>'
+        + '<td style="background:#dc262622;border:1px solid #dc2626;padding:10px;text-align:center;width:25%"><div style="font-size:22pt;font-weight:bold;color:#ef4444">'+sc.fail+'<\/div><div style="font-size:7pt;color:#8b949e;text-transform:uppercase">FAIL<\/div><\/td>'
+        + '<td style="background:#f5a62322;border:1px solid #f5a623;padding:10px;text-align:center;width:25%"><div style="font-size:22pt;font-weight:bold;color:#f5a623">'+pct+'%<\/div><div style="font-size:7pt;color:#8b949e;text-transform:uppercase">COMPLETE<\/div><\/td>'
+        + '<\/tr><\/table>'
+        + '<div style="border:1px solid #334155;border-radius:8px;padding:14px;margin-bottom:16px;text-align:center;background:#1e293b">'
+        + '<div style="font-size:28pt">'+verdict.emoji+'<\/div>'
+        + '<div style="font-size:14pt;font-weight:900;color:#e2e8f0;margin:6px 0">'+verdict.text+'<\/div>'
+        + '<div style="font-size:10pt;color:#94a3b8">'+verdict.sub+'<\/div><\/div>'
+        + '<table>'+rows+'<\/table>'
+        + '<div class="footer">Generated by InspectPro — Lagos Apartment Checker &nbsp;|&nbsp; '+new Date().toLocaleDateString('en-NG')+'<\/div>'
+        + '<\/body><\/html>';
+
+      var blob = new Blob(['\ufeff', doc], {type:'application/msword'});
+      var url  = URL.createObjectURL(blob);
+      var a    = document.createElement('a');
+      a.href = url;
+      a.download = 'InspectPro_Report_' + meta.date + '.doc';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+      showToast('Word doc downloaded! ✓');
+    } catch(e) {
+      alert('Word export failed: ' + e.message);
+    }
+    btn.textContent = '📝 Download Word Doc';
+    btn.classList.remove('loading');
+  }, 60);
+}
+
+/* --- INIT --- */
+document.getElementById('metaDate').value = new Date().toISOString().split('T')[0];
+initState();
+buildUI();
+updateProgress();
+</script>
+</body>
+</html>
